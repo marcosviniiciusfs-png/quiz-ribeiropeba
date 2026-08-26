@@ -1623,6 +1623,7 @@
 
   <script>
     const WHATSAPP_NUMERO = "55XXXXXXXXXXX";
+    const LEADS_API_URL = "https://quiz-ribeiropeba-leads-api.quiz-ribeiropeba.workers.dev/leads";
     const LEADS_WEBHOOK_URL = "https://n8n.simulead.com.br/webhook/7f7cb08b-6b82-4f56-9756-b6be8dd7b8d5";
     const META_PIXEL_ID = "1972802536840318";
     const LEGACY_STORAGE_KEY = "quiz-hurtz-lead-progress";
@@ -2099,15 +2100,30 @@
       state.leadSending = true;
 
       try {
-        await fetch(buildWebhookUrl(payload), {
-          method: "GET",
-          mode: "no-cors",
-          keepalive: true,
-          cache: "no-store"
+        const response = await fetch(LEADS_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          keepalive: true
         });
+
+        if (!response.ok) throw new Error(await response.text() || `API respondeu ${response.status}`);
+        const result = await response.json();
+        if (!result.stored) throw new Error("O lead não foi confirmado no banco");
         state.leadSent = true;
       } catch (error) {
-        console.error("Erro ao enviar lead para o webhook:", error);
+        console.error("Erro ao salvar lead no Cloudflare D1; usando webhook de contingência:", error);
+        try {
+          await fetch(buildWebhookUrl(payload), {
+            method: "GET",
+            mode: "no-cors",
+            keepalive: true,
+            cache: "no-store"
+          });
+          state.leadSent = true;
+        } catch (fallbackError) {
+          console.error("Erro ao enviar lead ao webhook de contingência:", fallbackError);
+        }
       } finally {
         state.leadSending = false;
       }
