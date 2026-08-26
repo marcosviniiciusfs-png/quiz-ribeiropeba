@@ -4,6 +4,9 @@
   "main": "src/index.js",
   "compatibility_date": "2026-08-26",
   "observability": { "enabled": true },
+  "vars": {
+    "META_PIXEL_ID": "1972802536840318"
+  },
   "d1_databases": [
     {
       "binding": "DB",
